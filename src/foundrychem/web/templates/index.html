@@ -27,6 +27,11 @@
           <button id="submit" class="primary" type="submit" disabled>重算纠偏</button>
           <button class="quiet" id="export" type="button" disabled>导出</button>
         </form>
+        <form id="certificate-reissue" class="scenario" aria-label="换发凭证重算">
+          <label for="certificate-code">换发凭证号<input id="certificate-code" name="certificate" placeholder="如 CE-2-0-NG" type="text" autocomplete="off"></label>
+          <label for="certificate-mass">新证可投公斤<input id="certificate-mass" name="available_kg" placeholder="留空只重算额度" type="number" min="0" step="0.01" inputmode="decimal"></label>
+          <button id="reissue" class="quiet" type="submit" disabled>换发并重算</button>
+        </form>
       </header>
       <dl class="kpis" id="metrics" aria-label="本批指标"></dl>
       <div class="board">

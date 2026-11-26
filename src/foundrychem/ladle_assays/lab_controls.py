@@ -96,3 +96,10 @@ def examine_lab_groups(readings, *, day, repeat_limit, interlab_limit):
 def risky_pairs(diagnoses):
     blocking={"复测槽号冲突","复测台位不足","台间差异超限","台内重复性不合格"}
     return {(line.heat,line.element):line.state for line in diagnoses if line.state in blocking}
+
+
+def __getattr__(name):
+    if name.startswith('_'):
+        raise AttributeError(name)
+    from foundrychem.material_grade.charge_accounting import compat_attribute
+    return compat_attribute(name)

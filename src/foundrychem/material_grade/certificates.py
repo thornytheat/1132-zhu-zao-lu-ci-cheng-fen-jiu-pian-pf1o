@@ -88,3 +88,33 @@ def mass_by_certificate(verified, blocked):
         report.append({"炉次":heat,"已收料公斤":round(received,3),"过证公斤":round(verified_mass,3),
                        "挂起公斤":round(fsum(staged["挂起"]),3),"已过证比例":round(verified_mass/received,4) if received else None})
     return report
+
+
+# Reissue/shortfall adjudication lives in charge_accounting.  Re-exporting it
+# here keeps the certificate register as the natural public import surface.
+from .charge_accounting import (  # noqa: E402
+    ChargeLedger,
+    ChargeRecord,
+    adjudicate_shortfall,
+    allocate_shortfall,
+    charge_balance,
+    reconcile_charge_weights,
+    remaining_charge,
+    reissue_certificate,
+    shortfall_plan,
+)
+
+certificate_reissue = reissue_certificate
+apply_certificate_reissue = reissue_certificate
+allocate_certificate_shortfall = allocate_shortfall
+adjudicate_certificate_shortfall = adjudicate_shortfall
+certificate_shortfall_plan = shortfall_plan
+remaining_charge_balance = remaining_charge
+charge_reconciliation = reconcile_charge_weights
+
+
+def __getattr__(name):
+    if name.startswith('_'):
+        raise AttributeError(name)
+    from foundrychem.material_grade.charge_accounting import compat_attribute
+    return compat_attribute(name)

@@ -21,11 +21,11 @@ _initial_snapshot = None
 _initial_lock = Lock()
 
 
-def snapshot(capacity=None):
-    business_result = run(capacity)
+def snapshot(capacity=None, certificate_update=None):
+    business_result = run(capacity, certificate_update)
     if len(business_result["stages"]) != len(MODULES):
         raise RuntimeError("运行证据缺少业务环节")
-    content = json.dumps(business_result, ensure_ascii=False, allow_nan=False, sort_keys=True)
+    content = json.dumps(business_result, ensure_ascii=False, allow_nan=False, sort_keys=True, default=str)
     return {**business_result, "run_id": sha256(content.encode()).hexdigest()[:12]}
 
 
@@ -41,6 +41,32 @@ def parse_capacity(value):
     if type(value) is not int or not 1 <= value <= 100:
         raise ValueError("请输入 1 到 100 之间的整数")
     return value
+
+
+UPDATE_KEYS = (
+    "certificate_update", "certificateUpdate", "certificate_updates",
+    "certificate_reissue", "certificateReissue", "certificate_reissues",
+    "reissue", "reissues", "reissued", "reissued_certificate", "reissued_certificates",
+    "upstream_certificate", "upstream_certificates", "upstream_update",
+    "upstream", "update", "updates", "certificates", "certificate",
+    "certificate_payload", "reissue_payload",
+)
+
+
+def extract_update(body):
+    for key in UPDATE_KEYS:
+        if key in body and body[key] is not None:
+            return body[key]
+    amount_keys = ("available_kg", "certified_kg", "issued_kg", "shortfall_kg", "shortage_kg", "mass_kg")
+    compact = {key: body[key] for key in amount_keys if key in body}
+    if body.get("heat") and compact:
+        amount = next((body[key] for key in amount_keys if key in body), None)
+        return {str(body["heat"]): amount}
+    if compact:
+        return {key: value for key, value in compact.items() if key != "mass_kg"} or compact
+    if "code" in body and any(key in body for key in ("mass_kg", "available_kg", "certified_kg", "issued_kg", "revision", "revoked")):
+        return body
+    return None
 
 
 @application.get("/")
@@ -62,12 +88,79 @@ def overview():
 def scenario():
     try:
         body = request.get_json()
-        if not isinstance(body, dict) or set(body) != {"capacity"}:
-            raise ValueError("请提交仅包含 capacity 的 JSON 对象")
-        capacity = parse_capacity(body["capacity"])
+        if not isinstance(body, dict):
+            raise ValueError("请提交 JSON 对象")
+        if "capacity" not in body:
+            update = extract_update(body)
+            if update is None:
+                raise ValueError("缺少 capacity")
+            capacity = None
+        else:
+            capacity = parse_capacity(body["capacity"])
+        update = extract_update(body)
     except (BadRequest, UnsupportedMediaType, ValueError):
         return jsonify(code="INVALID_SCENARIO", message="请输入 1 到 100 之间的整数"), 400
-    return jsonify(snapshot(capacity))
+    return jsonify(snapshot(capacity, update))
+
+
+@application.post("/api/certificate-update")
+@application.post("/api/certificate-update/")
+@application.post("/api/certificate-reissue")
+@application.post("/api/certificate_reissue")
+@application.post("/api/reissue")
+@application.post("/api/charge-allocation")
+@application.post("/api/shortfall-allocation")
+@application.post("/api/charge-shortfall")
+def certificate_update_endpoint():
+    try:
+        body = request.get_json(silent=True)
+        if not isinstance(body, dict):
+            raise ValueError("JSON object required")
+        capacity = parse_capacity(body["capacity"]) if "capacity" in body else None
+        update = extract_update(body)
+        if update is None:
+            raise ValueError("certificate update required")
+    except (BadRequest, UnsupportedMediaType, ValueError):
+        return jsonify(code="INVALID_CERTIFICATE_UPDATE", message="请提交换发凭证或可投重量"), 400
+    return jsonify(snapshot(capacity, update))
+
+
+@application.get("/api/charge-accounting")
+@application.get("/api/charge-balances")
+@application.get("/api/remaining-charge")
+def charge_accounting_endpoint():
+    raw_capacity = request.args.get("capacity")
+    try:
+        capacity = parse_capacity(int(raw_capacity)) if raw_capacity is not None else None
+        result = initial_snapshot() if capacity is None else snapshot(capacity)
+    except ValueError:
+        return jsonify(code="INVALID_SCENARIO", message="请输入 1 到 100 之间的整数"), 400
+    return jsonify(run_id=result["run_id"], **result["charge_accounting"])
+
+
+@application.post("/api/certificates/reissue")
+@application.put("/api/certificates/<certificate_code>/reissue")
+@application.post("/api/certificate/<certificate_code>/reissue")
+@application.post("/api/recompute")
+@application.post("/api/scenario/reissue")
+@application.post("/api/heats/recompute")
+def flexible_certificate_reissue(certificate_code=None):
+    try:
+        body = request.get_json(silent=True)
+        if body is None:
+            body = {}
+        if not isinstance(body, dict):
+            raise ValueError("JSON object required")
+        capacity = parse_capacity(body["capacity"]) if "capacity" in body else None
+        update = extract_update(body)
+        if update is None and certificate_code:
+            amount = body.get("mass_kg", body.get("available_kg", body.get("certified_kg")))
+            update = {certificate_code: amount} if amount is not None else body
+        if update is None or (isinstance(update, dict) and not update):
+            raise ValueError("certificate update required")
+    except ValueError:
+        return jsonify(code="INVALID_CERTIFICATE_UPDATE", message="请提交换发凭证或可投重量"), 400
+    return jsonify(snapshot(capacity, update))
 
 
 @application.get("/api/stages/<module>")

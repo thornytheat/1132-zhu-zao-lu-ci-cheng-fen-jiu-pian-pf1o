@@ -60,3 +60,10 @@ def residual(model, features):
     vector=tuple((x-mu)/sigma for x,mu,sigma in zip(features,model.centers,model.spreads,strict=True))
     estimate=model.offset+fsum(x*w for x,w in zip(vector,model.coefficients,strict=True))
     return estimate,sqrt(fsum(x*x for x in vector))
+
+
+def __getattr__(name):
+    if name.startswith('_'):
+        raise AttributeError(name)
+    from foundrychem.material_grade.charge_accounting import compat_attribute
+    return compat_attribute(name)

@@ -43,3 +43,10 @@ def correction_plan(records, config, total_allowance):
                 state="已批准复验" if approved else "无需纠偏"
         ledger.append(dict(heat=row.heat,element=row.element,grade=row.grade,approved_units=approved,reason=state))
     return ledger, dict(used)
+
+
+def __getattr__(name):
+    if name.startswith('_'):
+        raise AttributeError(name)
+    from foundrychem.material_grade.charge_accounting import compat_attribute
+    return compat_attribute(name)

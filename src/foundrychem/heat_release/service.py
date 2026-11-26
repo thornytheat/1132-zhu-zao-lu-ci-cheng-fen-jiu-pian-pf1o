@@ -46,3 +46,10 @@ def inspect(documents: Iterable[Mapping]) -> Intake:
 
 
 from .shift_summary import status_by_element, handover_totals
+
+
+def __getattr__(name):
+    if name.startswith('_'):
+        raise AttributeError(name)
+    from foundrychem.material_grade.charge_accounting import compat_attribute
+    return compat_attribute(name)

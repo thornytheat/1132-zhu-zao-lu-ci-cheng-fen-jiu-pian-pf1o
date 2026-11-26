@@ -36,3 +36,10 @@ def material_balance(tickets, at_day):
 
 def witness_set(tickets,heat):
     return sorted({(r.certificate,r.lot,r.feed_type) for r in tickets if r.heat==heat})
+
+
+def __getattr__(name):
+    if name.startswith('_'):
+        raise AttributeError(name)
+    from foundrychem.material_grade.charge_accounting import compat_attribute
+    return compat_attribute(name)

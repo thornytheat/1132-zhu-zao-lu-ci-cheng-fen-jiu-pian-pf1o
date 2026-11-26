@@ -71,3 +71,10 @@ def control_variance(samples):
         detail["误差改善比例"]=round((base-mae)/base,4) if base else None
         measures.append(detail)
     return measures
+
+
+def __getattr__(name):
+    if name.startswith('_'):
+        raise AttributeError(name)
+    from foundrychem.material_grade.charge_accounting import compat_attribute
+    return compat_attribute(name)

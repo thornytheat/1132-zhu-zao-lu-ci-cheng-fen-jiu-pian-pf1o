@@ -49,3 +49,10 @@ def check_heats(rows,required):
         existing=grouped[heat].get(element,True)
         grouped[heat][element]=existing and row["state"]=="允许交割"
     return {heat:all(states.get(e,False) for e in required) for heat,states in sorted(grouped.items()) if heat!="—"}
+
+
+def __getattr__(name):
+    if name.startswith('_'):
+        raise AttributeError(name)
+    from foundrychem.material_grade.charge_accounting import compat_attribute
+    return compat_attribute(name)

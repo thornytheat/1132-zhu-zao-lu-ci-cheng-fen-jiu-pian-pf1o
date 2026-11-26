@@ -73,3 +73,10 @@ def handover_totals(handover):
     return {"总炉次":len(handover),"交割通过":status["可交割"],"待终检":status["待送终检"],
             "待查牌号":status["待核产品牌号"],"交割挂起":status["交割挂起"],"台架预留":reserved,
             "台架实用":consumed,"台架待释放":reserved-consumed}
+
+
+def __getattr__(name):
+    if name.startswith('_'):
+        raise AttributeError(name)
+    from foundrychem.material_grade.charge_accounting import compat_attribute
+    return compat_attribute(name)

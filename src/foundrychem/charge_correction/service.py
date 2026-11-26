@@ -43,3 +43,10 @@ def inspect(documents: Iterable[Mapping]) -> Intake:
         else:
             accepted.append(entry)
     return Intake(tuple(accepted), tuple(refused), read_count)
+
+
+def __getattr__(name):
+    if name.startswith('_'):
+        raise AttributeError(name)
+    from foundrychem.material_grade.charge_accounting import compat_attribute
+    return compat_attribute(name)

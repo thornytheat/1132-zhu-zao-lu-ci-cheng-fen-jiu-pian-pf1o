@@ -34,3 +34,10 @@ def coverage(confirmed, elements):
     for row in confirmed:
         present[row["heat"]].add(row["element"])
     return {heat:sorted(set(elements)-seen) for heat,seen in sorted(present.items())}
+
+
+def __getattr__(name):
+    if name.startswith('_'):
+        raise AttributeError(name)
+    from foundrychem.material_grade.charge_accounting import compat_attribute
+    return compat_attribute(name)

@@ -181,6 +181,32 @@ byId('scenario').addEventListener('submit', async (event) => {
         button.disabled = false;
     }
 });
+byId('certificate-reissue')?.addEventListener('submit', async (event) => {
+    event.preventDefault();
+    const button = byId('reissue');
+    const code = byId('certificate-code').value.trim();
+    const mass = byId('certificate-mass').valueAsNumber;
+    const capacity = byId('capacity').valueAsNumber;
+    const payload = Number.isFinite(capacity) ? {capacity} : {};
+    if (code && Number.isFinite(mass)) payload.certificate_update = {[code]: mass};
+    else if (Number.isFinite(mass)) payload.certificate_update = {available_kg: mass};
+    else {
+        announce('请填写换发凭证号和新证可投重量', true);
+        return;
+    }
+    button.disabled = true;
+    announce('正在按新凭证重算在制炉次');
+    try {
+        render(await getResult('/api/certificate-update', {
+            method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify(payload)
+        }));
+        announce('凭证已换发，在制炉次料重与估算已重算');
+    } catch (error) {
+        announce(error.message, true);
+    } finally {
+        button.disabled = false;
+    }
+});
 byId('export').addEventListener('click', () => {
     if (!active) return;
     const url = URL.createObjectURL(new Blob([JSON.stringify(active, null, 2)], {type:'application/json'}));
@@ -199,6 +225,8 @@ byId('print')?.addEventListener('click', () => window.print());
         render(await getResult('/api/overview'));
         announce('样例已就绪');
         byId('submit').disabled = false;
+        const reissue = byId('reissue');
+        if (reissue) reissue.disabled = false;
     } catch (error) {
         announce(error.message, true);
     }

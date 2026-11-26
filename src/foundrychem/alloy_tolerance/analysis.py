@@ -43,3 +43,10 @@ def check_band(record, evidence, *, support_distance=7.5):
     return dict(element=record.element,low=round(low,5),high=round(high,5),lower_limit=record.low,
                 upper_limit=record.high,risk=stable_risk((record.low-low)/max(evidence.radius,.002)),state=state,
                 deficit=max(0,record.low-low),space=max(0,record.high-high))
+
+
+def __getattr__(name):
+    if name.startswith('_'):
+        raise AttributeError(name)
+    from foundrychem.material_grade.charge_accounting import compat_attribute
+    return compat_attribute(name)

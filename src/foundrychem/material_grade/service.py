@@ -45,3 +45,18 @@ def inspect(documents: Iterable[Mapping]) -> Intake:
     return Intake(tuple(accepted), tuple(refused), read_count)
 
 from .certificates import verify_materials, mass_by_certificate
+from .charge_accounting import (
+    adjudicate_shortfall,
+    allocate_shortfall,
+    charge_balance,
+    reconcile_charge_weights,
+    remaining_charge,
+    reissue_certificate,
+)
+
+
+def __getattr__(name):
+    if name.startswith('_'):
+        raise AttributeError(name)
+    from foundrychem.material_grade.charge_accounting import compat_attribute
+    return compat_attribute(name)
